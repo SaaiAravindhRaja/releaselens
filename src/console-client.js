@@ -230,8 +230,8 @@
     const draw = density => {
       if (epoch !== motionEpoch) return;
       const ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height, margin = 9;
-      ctx.fillStyle = '#f3f6fa'; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#d8dfe8'; ctx.lineWidth = 1;
+      ctx.fillStyle = '#141712'; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#293025'; ctx.lineWidth = 1;
       for (let i = 1; i < 4; i++) {
         const x = margin + (w - 2 * margin) * i / 4, y = margin + (h - 2 * margin) * i / 4;
         ctx.beginPath(); ctx.moveTo(x, margin); ctx.lineTo(x, h - margin); ctx.stroke();
@@ -243,14 +243,14 @@
       pick.dataset.x = String((peak % densityColumns + .5) / densityColumns);
       pick.dataset.y = String((Math.floor(peak / densityColumns) + .5) / densityRows);
       if (!max) {
-        ctx.fillStyle = '#526171'; ctx.font = '20px monospace'; ctx.textAlign = 'center';
-        ctx.fillText('No changed pixels', w / 2, h / 2 + 7);
+        ctx.fillStyle = '#9aa392'; ctx.font = '18px "Instrument Sans", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('No changed pixels', w / 2, h / 2 + 6);
       } else {
         const dx = (w - 2 * margin) / densityColumns, dy = (h - 2 * margin) / densityRows;
         density.forEach((count, index) => {
           if (!count) return;
           const strength = Math.sqrt(count / max);
-          ctx.fillStyle = 'rgba(200,63,36,' + (.38 + .62 * strength) + ')';
+          ctx.fillStyle = 'rgba(240,105,72,' + (.42 + .58 * strength) + ')';
           ctx.beginPath();
           ctx.arc(margin + (index % densityColumns + .5) * dx,
             margin + (Math.floor(index / densityColumns) + .5) * dy, Math.min(dx, dy) * .47 * strength, 0, Math.PI * 2);
@@ -278,29 +278,29 @@
       const w = canvas.width, h = canvas.height, bands = densityRows / 4;
       const peak = Math.max(...density);
       ctx.clearRect(0, 0, w, h);
-      ctx.strokeStyle = '#48513f'; ctx.lineWidth = 1;
-      for (let x = 0; x <= w; x += 24) {
-        ctx.beginPath(); ctx.moveTo(x + .5, h - 8); ctx.lineTo(x + .5, h); ctx.stroke();
+      ctx.strokeStyle = '#cfd2c6'; ctx.lineWidth = 1;
+      for (let x = 0; x <= w; x += 32) {
+        ctx.beginPath(); ctx.moveTo(x + .5, h - 6); ctx.lineTo(x + .5, h); ctx.stroke();
       }
       if (peak) {
         const field = Array.from({ length: bands }, (_, band) => Array.from({ length: densityColumns }, (_, column) =>
           Array.from({ length: 4 }, (_, row) => density[(band * 4 + row) * densityColumns + column]).reduce((sum, count) => sum + count, 0)));
         const fieldPeak = Math.max(...field.flat());
         for (let band = 0; band < bands; band++) {
-          const baseline = 35 + band * 16;
+          const baseline = 22 + band * 10;
           const points = Array.from({ length: densityColumns }, (_, column) => {
-            return [column * w / (densityColumns - 1), baseline - Math.sqrt(field[band][column] / fieldPeak) * 31];
+            return [column * w / (densityColumns - 1), baseline - Math.sqrt(field[band][column] / fieldPeak) * 18];
           });
-          ctx.beginPath(); ctx.moveTo(0, h - 10);
+          ctx.beginPath(); ctx.moveTo(0, h - 7);
           points.forEach(([x, y]) => ctx.lineTo(x, y));
-          ctx.lineTo(w, h - 10); ctx.closePath();
-          ctx.fillStyle = '#191d17'; ctx.fill();
+          ctx.lineTo(w, h - 7); ctx.closePath();
+          ctx.fillStyle = '#f4f3ec'; ctx.fill();
           ctx.beginPath(); points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-          ctx.strokeStyle = 'rgba(200,246,93,' + (.3 + .65 * band / bands) + ')';
-          ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.strokeStyle = 'rgba(66,95,15,' + (.35 + .6 * band / bands) + ')';
+          ctx.lineWidth = 1.6; ctx.stroke();
         }
       } else {
-        ctx.strokeStyle = '#8da45d'; ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+        ctx.strokeStyle = '#5f7d24'; ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
       }
       $('signal-screen').textContent = nameOf(screen.name);
       canvas.setAttribute('aria-label', 'Relative changed pixel distribution for ' + nameOf(screen.name));
@@ -337,7 +337,7 @@
     $('trace-readout').hidden = true; $('proof-coordinates').hidden = false;
     const ctx = plot.getContext('2d'), width = plot.width, height = plot.height;
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = '#59616d'; ctx.fillRect(width / 2, 0, 1, height);
+    ctx.fillStyle = '#485141'; ctx.fillRect(width / 2, 0, 1, height);
     if (view !== 'compare') return;
     const selected = candidate(screen);
     const url = showingCandidate() ? selected?.difference : screen.difference;
@@ -370,7 +370,7 @@
       }
       const peak = Math.max(...bins);
       if (peak) {
-        ctx.fillStyle = '#ff785d';
+        ctx.fillStyle = '#f06948';
         bins.forEach((count, y) => {
           if (!count) return;
           const half = Math.max(1, Math.sqrt(count / peak) * (width / 2 - 3));
@@ -665,6 +665,7 @@
     $('source-label').textContent = live
       ? (checkedAt ? 'Live · ' + new Date(checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Live check')
       : 'Baseline sample';
+    delete bench.dataset.loading;
     screenSelect.replaceChildren();
     items.forEach((screen, index) => { const option = element('option', nameOf(screen.name)); option.value = String(index); screenSelect.append(option); });
     buildScreenStrip();
@@ -806,7 +807,7 @@
   function applyAction(url, css, demo = false) {
     const target = $('application'); target.replaceChildren();
     const shortcut = $('review-fix');
-    shortcut.hidden = !url; shortcut.textContent = 'Review accepted fix';
+    shortcut.hidden = !url; shortcut.textContent = 'Review fix';
     const panel = element('div', null, 'apply-panel');
     if (css) {
       const details = element('details'); details.append(element('summary', 'View accepted CSS'), element('pre', css)); panel.append(details);
