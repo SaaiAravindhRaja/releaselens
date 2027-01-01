@@ -447,6 +447,7 @@ main {
 .bench[data-loading="true"] .context-sheet {
   animation:skeleton-pulse 1.4s ease-in-out infinite;
 }
+.bench[data-loading="true"] #stage-scroll { display:none }
 img:not([src]),img[src=""] { visibility:hidden }
 .paired-crop img,.capture-pixels img,.paired-crop canvas,.capture-pixels canvas {
   position:absolute;
