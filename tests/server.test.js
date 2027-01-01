@@ -298,3 +298,46 @@ test('demo application returns measured before, preview and verification ratios'
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('status reports connector state and latest persists checks via POST /check', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'releaselens-latest-'));
+  let probeCalls = 0;
+  const service = await listen({
+    configPath: '',
+    reportsDir: directory,
+    saveReport: async () => {},
+    startFixture: async () => ({ baseUrl: 'http://fixture', close: async () => {} }),
+    rehearse: async () => result(),
+    checkConnector: async () => {
+      probeCalls += 1;
+      return { provider: 'figma', status: 'connected' };
+    },
+  });
+  try {
+    assert.equal((await fetch(`${service.url}/latest`)).status, 404);
+    const before = await (await fetch(`${service.url}/status`)).json();
+    assert.deepEqual(before.connector, { provider: 'figma', status: 'connected' });
+    assert.equal(before.hasLatest, false);
+    assert.equal(probeCalls, 1);
+
+    const checkRes = await fetch(`${service.url}/check`, { method: 'POST' });
+    assert.equal(checkRes.status, 200);
+    const checked = await checkRes.json();
+    assert.ok(checked.checkedAt);
+    assert.equal(checked.accepted, 'spacing');
+
+    const latestRes = await fetch(`${service.url}/latest`);
+    assert.equal(latestRes.status, 200);
+    const latest = await latestRes.json();
+    assert.equal(latest.reportUrl, checked.reportUrl);
+    assert.equal(latest.checkedAt, checked.checkedAt);
+
+    const after = await (await fetch(`${service.url}/status`)).json();
+    assert.equal(after.hasLatest, true);
+    assert.equal(after.latestAt, checked.checkedAt);
+    assert.equal(probeCalls, 1);
+  } finally {
+    await service.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
