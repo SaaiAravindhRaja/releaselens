@@ -1,0 +1,71 @@
+:root {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #192b37;
+  background: #f3f6f7;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+.topbar {
+  height: 68px;
+  padding: 0 clamp(20px, 5vw, 72px);
+  background: #fff;
+  border-bottom: 1px solid #d8e1e5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 700; letter-spacing: -0.8px; }
+.mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #175e62;
+  color: white;
+  font-size: 19px;
+}
+.workspace, .breadcrumb, .muted { color: #566d79; font-size: 14px; }
+main { max-width: 760px; margin: 0 auto; padding: 42px 24px 60px; }
+.breadcrumb { margin-bottom: 34px; font-weight: 600; }
+.breadcrumb span { padding: 0 6px; color: #8b9ba3; }
+.eyebrow { color: #175e62; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; }
+.intro .eyebrow, .status { display: flex; align-items: center; gap: 8px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #23816d; }
+h1 { margin: 12px 0 8px; font-size: clamp(36px, 5vw, 52px); line-height: 1.08; letter-spacing: -2px; }
+.intro p { margin: 0 0 28px; color: #566d79; line-height: 1.5; }
+.card {
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid #d8e1e5;
+  border-radius: 18px;
+  background: #fff;
+}
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.status { border-radius: 99px; padding: 6px 10px; background: #e3f3ed; color: #195d4b; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.status .dot { width: 6px; height: 6px; }
+h2 { margin: 18px 0 5px; font-size: 30px; letter-spacing: -1px; }
+.muted { margin: 0; }
+.progress-label { display: flex; justify-content: space-between; margin: 28px 0 10px; font-size: 14px; }
+.track { height: 9px; background: #e1e9ec; border-radius: 8px; overflow: hidden; }
+.track span { display: block; height: 100%; width: 75%; background: #23816d; border-radius: inherit; }
+.release-button {
+  margin-top: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #175e62;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 10px;
+}
+@media (max-width: 480px) {
+  .workspace { display: none; }
+  main { padding-top: 26px; }
+  .breadcrumb { margin-bottom: 24px; }
+}
