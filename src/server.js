@@ -1,8 +1,10 @@
 import { createServer } from 'node:http';
+import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { access, readFile } from 'node:fs/promises';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import { runRehearsal } from './rehearsal.js';
 import { cachedFigmaReference } from './reference-cache.js';
 import { startFixtureServer } from '../examples/storefront/server.js';
@@ -46,6 +48,19 @@ function verificationSummary(result, verified) {
   })) };
 }
 
+const execFileAsync = promisify(execFile);
+
+async function probeFigmaConnector() {
+  try {
+    const { stdout } = await execFileAsync('sprite-env', ['connectors', 'find', 'figma'], { timeout: 5_000 });
+    const parsed = JSON.parse(stdout);
+    const match = ['connected', 'available', 'restricted'].includes(parsed?.match) ? parsed.match : 'unavailable';
+    return { provider: 'figma', status: match };
+  } catch {
+    return { provider: 'figma', status: 'unavailable' };
+  }
+}
+
 /** Create the HTTP service without starting a listener. */
 export function createReleaseLensServer({
   configPath = process.env.RELEASELENS_CONFIG,
@@ -55,10 +70,37 @@ export function createReleaseLensServer({
   saveReport = saveRehearsalReport,
   startFixture = startFixtureServer,
   cacheFigma = cachedFigmaReference,
+  checkConnector = probeFigmaConnector,
 } = {}) {
   let running = false;
   let demoPatch = '';
+  let latestCheck = null;
+  let latestLoaded = false;
+  let connectorCache = null;
   const demoReports = new Set();
+  const latestFile = () => resolve(reportsDir, 'latest.json');
+  async function readLatestCheck() {
+    if (latestCheck) return latestCheck;
+    if (latestLoaded) return null;
+    latestLoaded = true;
+    try {
+      const saved = JSON.parse(await readFile(latestFile(), 'utf8'));
+      if (saved && Array.isArray(saved.visuals) && Array.isArray(saved.attempts)) {
+        latestCheck = saved;
+        return saved;
+      }
+    } catch (error) {
+      if (error.code !== 'ENOENT') console.error('Latest check read failed:', error.message);
+    }
+    return null;
+  }
+  async function getConnectorStatus() {
+    const now = Date.now();
+    if (connectorCache && now - connectorCache.at < 30_000) return connectorCache.value;
+    const value = await checkConnector();
+    connectorCache = { at: now, value };
+    return value;
+  }
   const send = (response, status, body) => {
     response.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
     response.end(JSON.stringify(body));
@@ -128,16 +170,32 @@ export function createReleaseLensServer({
       return send(response, 200, { status: 'ok', mode: configPath ? 'configured' : 'demo',
         ...(!configPath && { demoApplied: Boolean(demoPatch) }) });
     }
+    if (request.method === 'GET' && path === '/status') {
+      const [connector, latest] = await Promise.all([getConnectorStatus(), readLatestCheck()]);
+      return send(response, 200, {
+        status: 'ok', mode: configPath ? 'configured' : 'demo',
+        ...(!configPath && { demoApplied: Boolean(demoPatch) }),
+        connector,
+        hasLatest: Boolean(latest),
+        ...(latest?.checkedAt && { latestAt: latest.checkedAt }),
+      });
+    }
+    if (request.method === 'GET' && path === '/latest') {
+      const latest = await readLatestCheck();
+      if (!latest) return send(response, 404, { error: 'No check recorded yet.' });
+      return send(response, 200, latest);
+    }
     if (request.method === 'POST' && path === '/demo/reset' && !configPath) {
       request.resume();
-      if (running) return send(response, 409, { error: 'A rehearsal or application is already running.' });
+      if (running) return send(response, 409, { error: 'A check or application is already running.' });
       demoPatch = ''; demoReports.clear();
       return send(response, 200, { status: 'reset' });
     }
     if (request.method === 'GET' && path === '/') {
       return send(response, 200, {
         name: 'ReleaseLens', mode: configPath ? 'configured' : 'demo',
-        routes: { console: 'GET /console', health: 'GET /health', rehearse: 'POST /rehearse', report: 'GET /reports/:id',
+        routes: { console: 'GET /console', health: 'GET /health', status: 'GET /status', latest: 'GET /latest',
+          check: 'POST /check', rehearse: 'POST /rehearse', report: 'GET /reports/:id',
           ...(watchDir && { agent: 'GET /agent', agentReport: 'GET /agent/report',
             agentVerification: 'GET /agent/verification', agentHistory: 'GET /agent/history',
             agentStatus: 'GET /agent/status' }) },
@@ -326,15 +384,15 @@ export function createReleaseLensServer({
       }
       return;
     }
-    if (request.method !== 'POST' || path !== '/rehearse') {
+    if (request.method !== 'POST' || (path !== '/check' && path !== '/rehearse')) {
       return send(response, 404, { error: 'Not found.' });
     }
     request.resume();
-    if (running) return send(response, 409, { error: 'A rehearsal is already running.' });
+    if (running) return send(response, 409, { error: 'A check is already running.' });
     running = true;
     const controller = new AbortController();
     const onClose = () => {
-      if (!response.writableEnded) controller.abort(new Error('The rehearsal client disconnected.'));
+      if (!response.writableEnded) controller.abort(new Error('The client disconnected.'));
     };
     response.once('close', onClose);
     let fixture;
@@ -368,8 +426,9 @@ export function createReleaseLensServer({
         demoReports.add(id);
         if (demoReports.size > 100) demoReports.delete(demoReports.values().next().value);
       }
-      send(response, 200, {
+      const payload = {
         ...summarizeRehearsal(result), patch: result.accepted?.css ?? null, reportUrl: `/reports/${id}`,
+        checkedAt: new Date().toISOString(),
         visuals: result.baseline.map((screen, index) => {
           const base = `/reports/${id}/screens/${index}`;
           const dimensions = config.screens[index];
@@ -392,11 +451,22 @@ export function createReleaseLensServer({
         ...((!configPath || config.stylesheet) && result.accepted && {
           applyUrl: `/reports/${id}/apply`, ...(!configPath && { demoApply: true }),
         }),
-      });
+      };
+      latestCheck = payload;
+      latestLoaded = true;
+      if (saveReport === saveRehearsalReport) {
+        try {
+          await mkdir(reportsDir, { recursive: true });
+          await writeFile(latestFile(), JSON.stringify(payload));
+        } catch (error) {
+          console.error('Latest check write failed:', error.message);
+        }
+      }
+      send(response, 200, payload);
     } catch (error) {
       if (controller.signal.aborted) return;
-      console.error('Rehearsal failed:', error.message);
-      send(response, 500, { error: 'Rehearsal failed. Check the service logs.' });
+      console.error('Check failed:', error.message);
+      send(response, 500, { error: 'Check failed. Check the service logs.' });
     } finally {
       response.off('close', onClose);
       running = false;
