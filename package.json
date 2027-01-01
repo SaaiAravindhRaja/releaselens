@@ -1,0 +1,22 @@
+{
+  "name": "releaselens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/*.test.js",
+    "verify:figma": "node scripts/verify-figma.js",
+    "validate": "node src/cli.js validate",
+    "watch": "node src/cli.js watch",
+    "demo": "node src/cli.js demo",
+    "demo:apply": "node scripts/demo-apply.js",
+    "check": "node src/cli.js check",
+    "repair": "node src/cli.js repair"
+  },
+  "dependencies": {
+    "pixelmatch": "8.0.0",
+    "playwright": "1.66.1",
+    "pngjs": "7.0.0"
+  }
+}
