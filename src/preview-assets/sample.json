@@ -1,0 +1,147 @@
+{
+  "screens": [
+    {
+      "name": "home",
+      "width": 2048,
+      "height": 1440,
+      "pixelRatio": 2,
+      "ratio": 0.028779432508680557,
+      "repairedRatio": 0,
+      "focus": {
+        "x": 66,
+        "y": 350,
+        "width": 844,
+        "height": 786,
+        "viewportWidth": 2048,
+        "viewportHeight": 1440
+      },
+      "regions": [
+        {
+          "x": 122,
+          "y": 406,
+          "width": 732,
+          "height": 674,
+          "pixels": 84874,
+          "focus": {
+            "x": 66,
+            "y": 350,
+            "width": 844,
+            "height": 786,
+            "viewportWidth": 2048,
+            "viewportHeight": 1440
+          }
+        }
+      ],
+      "reference": "/console/assets/sample-home-reference.png",
+      "actual": "/console/assets/sample-home-actual.png",
+      "repaired": "/console/assets/sample-home-repaired.png",
+      "difference": "/console/assets/sample-home-difference.png"
+    },
+    {
+      "name": "checkout",
+      "width": 780,
+      "height": 1440,
+      "pixelRatio": 2,
+      "ratio": 0.015501246438746438,
+      "repairedRatio": 0,
+      "focus": {
+        "x": 0,
+        "y": 730,
+        "width": 780,
+        "height": 344,
+        "viewportWidth": 780,
+        "viewportHeight": 1440
+      },
+      "regions": [
+        {
+          "x": 50,
+          "y": 786,
+          "width": 680,
+          "height": 232,
+          "pixels": 17411,
+          "focus": {
+            "x": 0,
+            "y": 730,
+            "width": 780,
+            "height": 344,
+            "viewportWidth": 780,
+            "viewportHeight": 1440
+          }
+        }
+      ],
+      "reference": "/console/assets/sample-checkout-reference.png",
+      "actual": "/console/assets/sample-checkout-actual.png",
+      "repaired": "/console/assets/sample-checkout-repaired.png",
+      "difference": "/console/assets/sample-checkout-difference.png"
+    }
+  ],
+  "decisions": [
+    {
+      "name": "Shared padding",
+      "accepted": false,
+      "regressions": [
+        "home"
+      ],
+      "improvements": [
+        "checkout"
+      ],
+      "screens": [
+        {
+          "name": "home",
+          "ratio": 0.029097154405381943,
+          "image": "/console/assets/sample-home-shared.png",
+          "difference": "/console/assets/sample-home-shared-difference.png",
+          "regions": [
+            {
+              "x": 122,
+              "y": 406,
+              "width": 732,
+              "height": 674,
+              "pixels": 85811,
+              "focus": {
+                "x": 66,
+                "y": 350,
+                "width": 844,
+                "height": 786,
+                "viewportWidth": 2048,
+                "viewportHeight": 1440
+              }
+            }
+          ]
+        },
+        {
+          "name": "checkout",
+          "ratio": 0,
+          "image": "/console/assets/sample-checkout-shared.png",
+          "difference": "/console/assets/sample-checkout-shared-difference.png",
+          "regions": []
+        }
+      ]
+    },
+    {
+      "name": "Mapped styles",
+      "accepted": true,
+      "regressions": [],
+      "improvements": [
+        "home",
+        "checkout"
+      ],
+      "screens": [
+        {
+          "name": "home",
+          "ratio": 0,
+          "image": "/console/assets/sample-home-repaired.png",
+          "difference": "/console/assets/sample-home-repaired-difference.png",
+          "regions": []
+        },
+        {
+          "name": "checkout",
+          "ratio": 0,
+          "image": "/console/assets/sample-checkout-repaired.png",
+          "difference": "/console/assets/sample-checkout-repaired-difference.png",
+          "regions": []
+        }
+      ]
+    }
+  ]
+}
