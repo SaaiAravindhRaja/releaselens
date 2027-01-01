@@ -656,13 +656,15 @@
     }
     resetScroll(); render(); settleProof();
   }
-  function setData(items, outcomes, live = false) {
+  function setData(items, outcomes, live = false, checkedAt = null) {
     if (!items.length) return;
     const previousName = live && liveLoaded ? current()?.name : null;
     if (live) liveLoaded = true;
     screens = items; decisions = outcomes; candidateIndex = Math.max(0, decisions.findIndex(item => item.accepted));
     view = 'compare'; compareTarget = 'actual'; overlay = false; zoom = 1; $('zoom').value = '1';
-    $('source-label').textContent = live ? 'Current rehearsal' : 'Saved example';
+    $('source-label').textContent = live
+      ? (checkedAt ? 'Live · ' + new Date(checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Live check')
+      : 'Baseline sample';
     screenSelect.replaceChildren();
     items.forEach((screen, index) => { const option = element('option', nameOf(screen.name)); option.value = String(index); screenSelect.append(option); });
     buildScreenStrip();
@@ -829,7 +831,7 @@
           setOperation('apply'); note.textContent = 'Rechecking and verifying…';
           try {
             const result = await request(url, { method: 'POST' });
-            note.textContent = (demo ? 'Demo patch applied and verified. Run rehearsal to inspect the corrected build.' : 'Patch applied and verified.') + (result.warning ? ' ' + result.warning : '');
+            note.textContent = (demo ? 'Patch applied and verified in sandbox. Run Check now to inspect the updated build.' : 'Patch applied and verified.') + (result.warning ? ' ' + result.warning : '');
             $('source-label').textContent = 'Before application';
             if (demo) $('demo-reset').hidden = false;
             const receipt = verificationReceipt(result.verification);
@@ -842,10 +844,10 @@
             if (result.reportUrl) actions.append(link('Rechecked report', result.reportUrl));
             status.focus({ preventScroll: true });
           } catch (error) {
-            note.textContent = 'Could not confirm the result. Run a rehearsal to check the current state before retrying. ' + error.message;
+            note.textContent = 'Could not confirm the result. Run Check now to inspect the current state before retrying. ' + error.message;
             note.tabIndex = -1; note.dataset.reviewFocus = 'true';
             shortcut.textContent = 'View application status';
-            const recheck = button('Run rehearsal again');
+            const recheck = button('Check again');
             recheck.addEventListener('click', () => run.click()); actions.replaceChildren(recheck);
             note.focus({ preventScroll: true });
           } finally { setOperation(null); }
@@ -894,7 +896,7 @@
     });
     document.addEventListener('fullscreenchange', () => {
       const active = document.fullscreenElement === bench;
-      present.textContent = active ? 'Exit presentation' : 'Present proof';
+      present.textContent = active ? 'Exit fullscreen' : 'Fullscreen';
       present.setAttribute('aria-pressed', String(active));
       if (current()) render();
     });
@@ -1016,9 +1018,15 @@
     cancelRehearsal.textContent = 'Canceling…';
     rehearsalController.abort();
   });
+  function applyCheckData(data) {
+    setData(data.visuals, data.attempts.map(item => ({ ...item, regressions: item.decision?.regressions || [],
+      improvements: item.decision?.improvements || [] })), true, data.checkedAt);
+    const report = $('report-link'); report.href = data.reportUrl; report.hidden = false;
+    applyAction(data.applyUrl, data.patch, data.demoApply);
+  }
   run.addEventListener('click', async () => {
     if (operation) return;
-    stop(); setOperation('rehearse'); run.setAttribute('aria-busy', 'true'); run.textContent = 'Running rehearsal…'; notice('');
+    stop(); setOperation('check'); run.setAttribute('aria-busy', 'true'); run.textContent = 'Checking…'; notice('');
     rehearsalController = new AbortController();
     const started = Date.now();
     const updateClock = () => {
@@ -1026,30 +1034,30 @@
       $('rehearsal-elapsed').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
     };
     updateClock(); rehearsalClock.hidden = false; cancelRehearsal.hidden = false;
-    cancelRehearsal.disabled = false; cancelRehearsal.textContent = 'Cancel rehearsal';
+    cancelRehearsal.disabled = false; cancelRehearsal.textContent = 'Cancel';
     const clock = setInterval(updateClock, 1000);
     try {
-      const data = await request('/rehearse', { method: 'POST', signal: rehearsalController.signal });
-      setData(data.visuals, data.attempts.map(item => ({ ...item, regressions: item.decision?.regressions || [],
-        improvements: item.decision?.improvements || [] })), true);
-      const report = $('report-link'); report.href = data.reportUrl; report.hidden = false;
-      applyAction(data.applyUrl, data.patch, data.demoApply);
+      const data = await request('/check', { method: 'POST', signal: rehearsalController.signal });
+      applyCheckData(data);
     } catch (error) {
-      notice(rehearsalController.signal.aborted ? 'Rehearsal canceled. The previous review remains visible.'
-        : 'Rehearsal could not finish. The previous review remains visible. ' + error.message);
+      notice(rehearsalController.signal.aborted ? 'Check canceled. Previous results remain visible.'
+        : 'Check failed. Previous results remain visible. ' + error.message);
     } finally {
       clearInterval(clock); rehearsalController = null;
       const restoreFocus = document.activeElement === cancelRehearsal;
       cancelRehearsal.hidden = true; rehearsalClock.hidden = true;
       setOperation(null); run.removeAttribute('aria-busy');
-      run.innerHTML = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m6 3 11 7-11 7V3Z" fill="currentColor"/></svg>Run rehearsal';
+      run.innerHTML = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m6 3 11 7-11 7V3Z" fill="currentColor"/></svg>Check now';
       if (restoreFocus) run.focus();
     }
   });
   async function health() {
     try {
-      const data = await request('/health'); $('service').dataset.state = 'ok';
-      $('service-text').textContent = data.mode === 'demo' ? 'Demo service ready' : 'Service ready';
+      const data = await request('/status'); $('service').dataset.state = 'ok';
+      const connector = data.connector?.status === 'connected' ? 'Figma connected'
+        : data.connector?.status === 'restricted' ? 'Figma restricted'
+        : data.connector?.status === 'available' ? 'Figma not connected' : null;
+      $('service-text').textContent = connector ? `Live · ${connector}` : 'Live';
       $('demo-reset').hidden = !data.demoApplied;
     } catch { $('service').dataset.state = 'error'; $('service-text').textContent = 'Service unavailable'; }
   }
@@ -1061,8 +1069,8 @@
       await request('/demo/reset', { method: 'POST' });
       reset.hidden = true; $('report-link').hidden = true; $('application').replaceChildren();
       $('review-fix').hidden = true;
-      $('source-label').textContent = 'Previous review';
-    } catch (error) { notice('Could not reset the demo: ' + error.message); return; }
+      $('source-label').textContent = 'Previous check';
+    } catch (error) { notice('Could not reset state: ' + error.message); return; }
     finally { setOperation(null); }
     run.click();
   });
@@ -1195,6 +1203,7 @@
   }
   $('refresh')?.addEventListener('click', watch);
   stop(); health(); watch();
-  request('/console/assets/sample.json').then(data => { if (!liveLoaded) loadSample(data); })
-    .catch(error => { if (!liveLoaded) notice('Recorded example could not load: ' + error.message); });
+  request('/latest').then(data => { if (!liveLoaded) applyCheckData(data); })
+    .catch(() => request('/console/assets/sample.json').then(data => { if (!liveLoaded) loadSample(data); })
+      .catch(error => { if (!liveLoaded) notice('Could not load check data: ' + error.message); }));
 })();

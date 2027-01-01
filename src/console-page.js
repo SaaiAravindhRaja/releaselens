@@ -12,7 +12,7 @@ export function renderConsolePage({ watchEnabled = false } = {}) {
     <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M3 10V3h12M25 3h12v7M37 30v7H25M15 37H3v-7" stroke="currentColor" stroke-width="2.5"/><path d="M9 15h16v16H9z" fill="currentColor"/><path d="M16 9h15v15" stroke="currentColor" stroke-width="2.5"/></svg>
     ReleaseLens
   </a>
-  <nav aria-label="Workspace navigation"><a href="#review" aria-current="page">Review desk</a>${watchEnabled ? '<a href="#watch">Watch history</a>' : ''}</nav>
+  <nav aria-label="Workspace navigation"><a href="#review" aria-current="page">Overview</a>${watchEnabled ? '<a href="#watch">History</a>' : ''}</nav>
   <div class="service" id="service" role="status" data-state="loading"><i aria-hidden="true"></i><span id="service-text">Connecting</span></div>
 </header>
 <main id="review">
@@ -23,10 +23,10 @@ export function renderConsolePage({ watchEnabled = false } = {}) {
       <figcaption>Changed pixel field <span id="signal-screen"></span></figcaption>
     </figure>
     <div class="heading-actions">
-      <button type="button" class="tool-button" id="demo-reset" hidden>Reset demo</button>
-      <button type="button" class="primary" id="run"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m6 3 11 7-11 7V3Z" fill="currentColor"/></svg>Run rehearsal</button>
-      <button type="button" class="primary" id="review-fix" aria-controls="application" hidden>Review accepted fix</button>
-      <button type="button" class="tool-button" id="cancel-rehearsal" hidden>Cancel rehearsal</button>
+      <button type="button" class="tool-button" id="demo-reset" hidden>Reset state</button>
+      <button type="button" class="primary" id="run"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m6 3 11 7-11 7V3Z" fill="currentColor"/></svg>Check now</button>
+      <button type="button" class="primary" id="review-fix" aria-controls="application" hidden>Review fix</button>
+      <button type="button" class="tool-button" id="cancel-rehearsal" hidden>Cancel</button>
       <span class="rehearsal-clock" id="rehearsal-clock" aria-live="off" hidden><i aria-hidden="true"></i>Elapsed <span id="rehearsal-elapsed">0:00</span></span>
     </div>
   </div>
@@ -90,18 +90,18 @@ export function renderConsolePage({ watchEnabled = false } = {}) {
           </div>
         </details>
         <button type="button" class="tool-button overlay-toggle" id="overlay-toggle" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="4" width="11" height="12" rx="1" stroke="currentColor" stroke-width="1.5"/><path d="M8 4h8v12H8" stroke="currentColor" stroke-width="1.5"/><path d="M10 3v14" stroke="currentColor" stroke-width="1.5"/></svg>Swipe overlay</button>
-        <button type="button" class="tool-button" id="present" aria-pressed="false" hidden>Present proof</button>
+        <button type="button" class="tool-button" id="present" aria-pressed="false" hidden>Fullscreen</button>
       </div>
       <div class="reveal-tools" id="reveal-tools" hidden>
         <label for="reveal">Reveal reference</label><input id="reveal" type="range" min="0" max="100" value="50"><output id="reveal-value" for="reveal">50%</output>
         <button type="button" class="tool-button" id="play-reveal">Play reveal</button>
       </div>
-      <p class="capture-caption" id="capture-caption">Loading the recorded comparison.</p>
+      <p class="capture-caption" id="capture-caption">Loading latest comparison.</p>
       <p class="magnifier-help" id="magnifier-help" hidden>Move over either image to magnify both. Use arrow keys to move the lens and Escape to close it.</p>
       <p class="trace-help">The trace shows changed pixels by row. Move over it to follow the same row in both images.</p>
     </div>
     <aside class="inspector" aria-label="Screen inspector">
-      <div class="inspector-heading"><h2>Difference details</h2><span class="source-label" id="source-label">Saved example</span></div>
+      <div class="inspector-heading"><h2>Difference details</h2><span class="source-label" id="source-label">Loading</span></div>
       <figure class="context-figure">
           <figcaption><span class="map-key" aria-hidden="true"></span>Screen map</figcaption>
           <div class="context-well"><button type="button" class="context-sheet" id="context-sheet" aria-label="Inspect screen location. Use arrow keys to move the detail region.">
@@ -131,7 +131,7 @@ export function renderConsolePage({ watchEnabled = false } = {}) {
     <div id="watch-summary"></div><div id="history" aria-live="polite"></div>
   </section>` : ''}
   <p class="notice" id="notice" role="alert" hidden></p>
-  <noscript><p>Enable JavaScript to inspect captures and run a rehearsal.</p></noscript>
+  <noscript><p>Enable JavaScript to inspect captures and run a check.</p></noscript>
 </main>
 </body></html>`;
 }
