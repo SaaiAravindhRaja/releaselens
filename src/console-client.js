@@ -804,39 +804,80 @@
     receipt.append(list);
     return receipt;
   }
-  function applyAction(url, css, demo = false) {
+  function renderCssDiff(baseline, css) {
+    const blocks = [];
+    for (const screen of baseline || []) {
+      for (const diag of screen.styleDiagnostics || []) {
+        const mismatches = (diag.properties || []).filter(prop => prop.matches === false);
+        if (!mismatches.length) continue;
+        const block = element('div', null, 'diff-block');
+        const head = element('div', null, 'diff-head');
+        head.append(element('strong', diag.selector), element('span', nameOf(screen.name) + ' · node ' + diag.nodeId));
+        const rows = element('div', null, 'diff-rows');
+        for (const prop of mismatches) {
+          const fromVal = Array.isArray(prop.actualValues) && prop.actualValues.length ? prop.actualValues[0] : 'unknown';
+          const toVal = prop.normalizedExpected || prop.expected;
+          const del = element('div', null, 'diff-line del');
+          del.append(element('span', '-'), element('span', `${prop.name}: ${fromVal};`));
+          const add = element('div', null, 'diff-line add');
+          add.append(element('span', '+'), element('span', `${prop.name}: ${toVal};`));
+          rows.append(del, add);
+        }
+        block.append(head, rows);
+        blocks.push(block);
+      }
+    }
+    if (blocks.length) {
+      const list = element('div', null, 'diff-list');
+      list.append(...blocks);
+      return list;
+    }
+    if (css) {
+      const fallback = element('pre', css);
+      return fallback;
+    }
+    return null;
+  }
+  function applyAction(url, css, demo = false, baseline = []) {
+    const section = $('patch-section');
     const target = $('application'); target.replaceChildren();
     const shortcut = $('review-fix');
+    const applyStep = $('loop-apply-step');
     shortcut.hidden = !url; shortcut.textContent = 'Review fix';
+    if (applyStep) { applyStep.dataset.state = url ? 'pending' : 'done'; applyStep.textContent = url ? 'Apply & verify' : 'In sync'; }
     const panel = element('div', null, 'apply-panel');
-    if (css) {
-      const details = element('details'); details.append(element('summary', 'View accepted CSS'), element('pre', css)); panel.append(details);
+    const diff = renderCssDiff(baseline, css);
+    if (diff) panel.append(diff);
+    if (css && diff && diff.tagName !== 'PRE') {
+      const details = element('details'); details.append(element('summary', 'View raw patch'), element('pre', css)); panel.append(details);
     }
     if (url) {
-      const initialNote = demo ? 'Apply the accepted patch to the local demo session and verify the result. Reset demo restores the starting state.'
-        : 'Apply the accepted patch to the configured stylesheet and verify the running app.';
+      const footer = element('div', null, 'apply-footer');
+      const initialNote = demo ? 'Apply this patch in the sandbox and re-verify against both screens. Reset restores the drift.'
+        : 'Apply this patch to the configured stylesheet and re-verify the running app.';
       const note = element('p', initialNote);
-      const actions = element('div', null, 'apply-actions'), review = button('Review application');
+      const actions = element('div', null, 'apply-actions'), review = button('Apply & verify', 'primary');
       review.dataset.reviewFocus = 'true';
-      actions.append(review); panel.append(note, actions);
+      actions.append(review); footer.append(note, actions); panel.append(footer);
       review.addEventListener('click', () => {
         if (operation) return;
-        const confirm = button('Apply and verify', 'primary'), cancel = button('Cancel');
+        const confirm = button('Confirm apply', 'primary'), cancel = button('Cancel');
         confirm.dataset.reviewFocus = 'true';
-        note.textContent = demo ? 'ReleaseLens will recheck the preview and verify the patched demo before keeping it in this session.'
-          : 'ReleaseLens will recheck the preview, apply the patch, and verify the app. If verification fails, it will attempt to restore the stylesheet.';
+        note.textContent = demo ? 'ReleaseLens will recheck the preview and verify the patched sandbox before keeping it.'
+          : 'ReleaseLens will recheck the preview, write the stylesheet, and verify the app. Failed verification rolls back.';
         actions.replaceChildren(confirm, cancel); confirm.focus();
         cancel.addEventListener('click', () => { note.textContent = initialNote; actions.replaceChildren(review); review.focus(); });
         confirm.addEventListener('click', async () => {
           if (operation) return;
-          setOperation('apply'); note.textContent = 'Rechecking and verifying…';
+          setOperation('apply'); note.textContent = 'Applying and verifying…';
           try {
             const result = await request(url, { method: 'POST' });
-            note.textContent = (demo ? 'Patch applied and verified in sandbox. Run Check now to inspect the updated build.' : 'Patch applied and verified.') + (result.warning ? ' ' + result.warning : '');
+            note.textContent = (demo ? 'Patch applied and verified in sandbox. Click Check now to inspect the fixed build.' : 'Patch applied and verified.') + (result.warning ? ' ' + result.warning : '');
             $('source-label').textContent = 'Before application';
             if (demo) $('demo-reset').hidden = false;
+            if (applyStep) { applyStep.dataset.state = 'done'; applyStep.textContent = 'Applied & verified'; }
             const receipt = verificationReceipt(result.verification);
-            if (receipt) panel.insertBefore(receipt, actions);
+            if (receipt) panel.insertBefore(receipt, footer);
             const status = receipt || note;
             status.tabIndex = -1; status.dataset.reviewFocus = 'true';
             shortcut.textContent = receipt ? 'View verification' : 'View application status';
@@ -845,7 +886,7 @@
             if (result.reportUrl) actions.append(link('Rechecked report', result.reportUrl));
             status.focus({ preventScroll: true });
           } catch (error) {
-            note.textContent = 'Could not confirm the result. Run Check now to inspect the current state before retrying. ' + error.message;
+            note.textContent = 'Could not confirm the result. Click Check now before retrying. ' + error.message;
             note.tabIndex = -1; note.dataset.reviewFocus = 'true';
             shortcut.textContent = 'View application status';
             const recheck = button('Check again');
@@ -855,7 +896,8 @@
         });
       });
     }
-    if (panel.childElementCount) target.append(panel);
+    if (panel.childElementCount) { target.append(panel); if (section) section.hidden = false; }
+    else if (section) section.hidden = true;
   }
   $('review-fix').addEventListener('click', () => {
     if (operation) return;
@@ -1023,7 +1065,7 @@
     setData(data.visuals, data.attempts.map(item => ({ ...item, regressions: item.decision?.regressions || [],
       improvements: item.decision?.improvements || [] })), true, data.checkedAt);
     const report = $('report-link'); report.href = data.reportUrl; report.hidden = false;
-    applyAction(data.applyUrl, data.patch, data.demoApply);
+    applyAction(data.applyUrl, data.patch, data.demoApply, data.baseline);
   }
   run.addEventListener('click', async () => {
     if (operation) return;
@@ -1069,6 +1111,7 @@
     try {
       await request('/demo/reset', { method: 'POST' });
       reset.hidden = true; $('report-link').hidden = true; $('application').replaceChildren();
+      if ($('patch-section')) $('patch-section').hidden = true;
       $('review-fix').hidden = true;
       $('source-label').textContent = 'Previous check';
     } catch (error) { notice('Could not reset state: ' + error.message); return; }

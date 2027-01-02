@@ -137,12 +137,22 @@ export function renderConsolePage({ watchEnabled = false } = {}) {
           <div class="region-list"><h3 id="regions-title">Changed regions</h3><div id="regions"></div></div>
         </aside>
       </section>
+      <section class="patch-section" id="patch-section" aria-labelledby="patch-title" hidden>
+        <div class="section-heading">
+          <div><h2 id="patch-title">Detected CSS patch</h2><p id="patch-subtitle">Exact property mismatches found against the design reference.</p></div>
+          <ol class="loop-steps" id="loop-steps" aria-label="Repair workflow">
+            <li data-state="done">Figma checked</li>
+            <li data-state="done">CSS patch ready</li>
+            <li data-state="pending" id="loop-apply-step">Verify &amp; apply</li>
+          </ol>
+        </div>
+        <div id="application"></div>
+      </section>
       <section class="decisions" id="decisions-section" aria-labelledby="decisions-title">
         <div class="section-heading"><div><h2 id="decisions-title">Candidate decisions</h2><p>Cross-screen regression gate for proposed CSS patches.</p></div><a id="report-link" hidden>Open full report</a></div>
         <div class="table-card">
           <div id="decisions" aria-live="polite"></div>
         </div>
-        <div id="application"></div>
       </section>
       ${watchEnabled ? `<section class="watch-section" id="watch" aria-labelledby="watch-title">
         <div class="section-heading"><div><h2 id="watch-title">Watch history</h2><p id="heartbeat" role="status">Checking agent status</p></div><button class="tool-button" id="refresh" type="button">Refresh</button></div>
