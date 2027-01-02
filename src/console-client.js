@@ -266,6 +266,7 @@
   }
   function renderHeroSignal(screen) {
     const figure = $('heading-signal'), canvas = $('signal-field');
+    if (!figure || !canvas) return;
     const key = screen.difference || '';
     if (key === signalKey) return;
     signalKey = key;
@@ -529,7 +530,7 @@
       const context = $('context-sheet'), marker = $('context-region');
       context.style.setProperty('--context-aspect', String(screen.width / screen.height));
       $('context-image').src = pairedSource(screen);
-      $('context-label').textContent = nameOf(screen.name) + ' · Click or drag to inspect';
+      if ($('context-label')) $('context-label').textContent = nameOf(screen.name);
       marker.hidden = !focus;
       if (focus) {
         marker.style.left = (focus.x / screen.width * 100) + '%';
@@ -577,8 +578,9 @@
     [left, left + Math.round(width / 2), left + width].forEach((value, index) => { labels[index].textContent = value + ' px'; });
     const viewName = view === 'candidate' ? selected.name : { compare: compareTarget === 'candidate' ? selected.name : 'Before', actual: 'Before', reference: 'Reference', difference: compareTarget === 'candidate' ? selected.name + ' difference' : 'Difference' }[view];
     $('swipe-target-label').textContent = showingCandidate() ? selected?.name || 'Candidate' : 'Before';
-    $('capture-caption').textContent = nameOf(screen.name) + ' · ' + viewName + ' · ' +
-      (focus ? (manualFocus ? 'Selected detail' : 'Region ' + (regionIndex + 1)) + ' (' + focus.width + ' × ' + focus.height + ' image pixels)' : 'Full screen');
+    if ($('capture-caption')) {
+      $('capture-caption').textContent = nameOf(screen.name) + ' · ' + viewName;
+    }
     $('overview-image').src = paired ? pairedSource(screen) : source(screen);
     const overview = $('overview-sheet');
     overview.style.setProperty('--aspect', String(screen.width / screen.height));
@@ -805,93 +807,106 @@
     return receipt;
   }
   function renderCssDiff(baseline, css) {
-    const blocks = [];
+    const groups = [];
     for (const screen of baseline || []) {
       for (const diag of screen.styleDiagnostics || []) {
         const mismatches = (diag.properties || []).filter(prop => prop.matches === false);
         if (!mismatches.length) continue;
-        const block = element('div', null, 'diff-block');
-        const head = element('div', null, 'diff-head');
-        head.append(element('strong', diag.selector), element('span', nameOf(screen.name) + ' · node ' + diag.nodeId));
-        const rows = element('div', null, 'diff-rows');
-        for (const prop of mismatches) {
-          const fromVal = Array.isArray(prop.actualValues) && prop.actualValues.length ? prop.actualValues[0] : 'unknown';
-          const toVal = prop.normalizedExpected || prop.expected;
-          const del = element('div', null, 'diff-line del');
-          del.append(element('span', '-'), element('span', `${prop.name}: ${fromVal};`));
-          const add = element('div', null, 'diff-line add');
-          add.append(element('span', '+'), element('span', `${prop.name}: ${toVal};`));
-          rows.append(del, add);
-        }
-        block.append(head, rows);
-        blocks.push(block);
+        groups.push({ screen: screen.name, selector: diag.selector, mismatches });
       }
     }
-    if (blocks.length) {
-      const list = element('div', null, 'diff-list');
-      list.append(...blocks);
-      return list;
+    if (!groups.length && !css) return null;
+    if (!groups.length) {
+      const wrap = element('div', null, 'split-diff');
+      const left = element('div', null, 'diff-pane');
+      left.append(Object.assign(element('div', null, 'diff-pane-head')), element('pre', '/* current stylesheet */', 'diff-code'));
+      left.firstChild.append(element('span', 'Before'), element('span', 'live'));
+      const right = element('div', null, 'diff-pane');
+      right.append(Object.assign(element('div', null, 'diff-pane-head')), element('pre', css, 'diff-code'));
+      right.firstChild.append(element('span', 'After'), element('span', 'patch'));
+      wrap.append(left, right);
+      return wrap;
     }
-    if (css) {
-      const fallback = element('pre', css);
-      return fallback;
-    }
-    return null;
+    const buildPane = (title, tag, side) => {
+      const pane = element('div', null, 'diff-pane');
+      const head = element('div', null, 'diff-pane-head');
+      head.append(element('span', title), element('span', tag));
+      const code = element('div', null, 'diff-code');
+      groups.forEach((group, idx) => {
+        if (idx > 0) code.append(element('div', '', 'diff-line gap'));
+        const open = element('div', null, 'diff-line ctx');
+        open.append(element('span', ' '), element('span', `${group.selector} {`));
+        code.append(open);
+        for (const prop of group.mismatches) {
+          const val = side === 'before'
+            ? (Array.isArray(prop.actualValues) && prop.actualValues.length ? prop.actualValues[0] : 'unknown')
+            : (prop.normalizedExpected || prop.expected);
+          const line = element('div', null, 'diff-line ' + (side === 'before' ? 'del' : 'add'));
+          line.append(element('span', side === 'before' ? '-' : '+'), element('span', `  ${prop.name}: ${val};`));
+          code.append(line);
+        }
+        const close = element('div', null, 'diff-line ctx');
+        close.append(element('span', ' '), element('span', '}'));
+        code.append(close);
+      });
+      pane.append(head, code);
+      return pane;
+    };
+    const split = element('div', null, 'split-diff');
+    split.append(buildPane('Before', 'live css', 'before'), buildPane('After', 'figma target', 'after'));
+    return split;
   }
   function applyAction(url, css, demo = false, baseline = []) {
     const section = $('patch-section');
     const target = $('application'); target.replaceChildren();
+    const headerActions = $('patch-actions');
+    if (headerActions) headerActions.replaceChildren();
     const shortcut = $('review-fix');
-    const applyStep = $('loop-apply-step');
     shortcut.hidden = !url; shortcut.textContent = 'Review fix';
-    if (applyStep) { applyStep.dataset.state = url ? 'pending' : 'done'; applyStep.textContent = url ? 'Apply & verify' : 'In sync'; }
     const panel = element('div', null, 'apply-panel');
     const diff = renderCssDiff(baseline, css);
     if (diff) panel.append(diff);
-    if (css && diff && diff.tagName !== 'PRE') {
-      const details = element('details'); details.append(element('summary', 'View raw patch'), element('pre', css)); panel.append(details);
-    }
-    if (url) {
-      const footer = element('div', null, 'apply-footer');
-      const initialNote = demo ? 'Apply this patch in the sandbox and re-verify against both screens. Reset restores the drift.'
-        : 'Apply this patch to the configured stylesheet and re-verify the running app.';
-      const note = element('p', initialNote);
-      const actions = element('div', null, 'apply-actions'), review = button('Apply & verify', 'primary');
+    if (url && headerActions) {
+      const statusBox = element('div', null, 'apply-status');
+      statusBox.hidden = true;
+      const note = element('p', '');
+      statusBox.append(note);
+      const review = button('Apply & verify', 'primary');
       review.dataset.reviewFocus = 'true';
-      actions.append(review); footer.append(note, actions); panel.append(footer);
+      headerActions.append(review);
+      panel.append(statusBox);
       review.addEventListener('click', () => {
         if (operation) return;
         const confirm = button('Confirm apply', 'primary'), cancel = button('Cancel');
         confirm.dataset.reviewFocus = 'true';
-        note.textContent = demo ? 'ReleaseLens will recheck the preview and verify the patched sandbox before keeping it.'
-          : 'ReleaseLens will recheck the preview, write the stylesheet, and verify the app. Failed verification rolls back.';
-        actions.replaceChildren(confirm, cancel); confirm.focus();
-        cancel.addEventListener('click', () => { note.textContent = initialNote; actions.replaceChildren(review); review.focus(); });
+        headerActions.replaceChildren(confirm, cancel); confirm.focus();
+        cancel.addEventListener('click', () => { headerActions.replaceChildren(review); review.focus(); });
         confirm.addEventListener('click', async () => {
           if (operation) return;
-          setOperation('apply'); note.textContent = 'Applying and verifying…';
+          setOperation('apply');
+          statusBox.hidden = false;
+          note.textContent = 'Applying and verifying…';
           try {
             const result = await request(url, { method: 'POST' });
-            note.textContent = (demo ? 'Patch applied and verified in sandbox. Click Check now to inspect the fixed build.' : 'Patch applied and verified.') + (result.warning ? ' ' + result.warning : '');
+            note.textContent = (demo ? 'Verified in sandbox.' : 'Applied and verified.') + (result.warning ? ' ' + result.warning : '');
             $('source-label').textContent = 'Before application';
             if (demo) $('demo-reset').hidden = false;
-            if (applyStep) { applyStep.dataset.state = 'done'; applyStep.textContent = 'Applied & verified'; }
             const receipt = verificationReceipt(result.verification);
-            if (receipt) panel.insertBefore(receipt, footer);
-            const status = receipt || note;
-            status.tabIndex = -1; status.dataset.reviewFocus = 'true';
-            shortcut.textContent = receipt ? 'View verification' : 'View application status';
-            actions.replaceChildren();
-            if (result.verificationUrl) actions.append(link('Verification report', result.verificationUrl));
-            if (result.reportUrl) actions.append(link('Rechecked report', result.reportUrl));
-            status.focus({ preventScroll: true });
+            if (receipt) panel.insertBefore(receipt, statusBox);
+            const focusTarget = receipt || statusBox;
+            focusTarget.tabIndex = -1; focusTarget.dataset.reviewFocus = 'true';
+            shortcut.textContent = receipt ? 'View verification' : 'View status';
+            headerActions.replaceChildren();
+            if (result.verificationUrl) headerActions.append(link('Verification report', result.verificationUrl));
+            if (result.reportUrl) headerActions.append(link('Rechecked report', result.reportUrl));
+            focusTarget.focus({ preventScroll: true });
           } catch (error) {
-            note.textContent = 'Could not confirm the result. Click Check now before retrying. ' + error.message;
-            note.tabIndex = -1; note.dataset.reviewFocus = 'true';
-            shortcut.textContent = 'View application status';
+            note.textContent = 'Failed: ' + error.message;
+            statusBox.hidden = false;
+            statusBox.tabIndex = -1; statusBox.dataset.reviewFocus = 'true';
             const recheck = button('Check again');
-            recheck.addEventListener('click', () => run.click()); actions.replaceChildren(recheck);
-            note.focus({ preventScroll: true });
+            recheck.addEventListener('click', () => run.click()); headerActions.replaceChildren(recheck);
+            statusBox.focus({ preventScroll: true });
           } finally { setOperation(null); }
         });
       });
@@ -1206,9 +1221,7 @@
       plot.replaceChildren(graphic, axis);
       const latest = last >= 0 ? plotted[last] : null;
       summary.replaceChildren(
-        element('strong', latest ? 'Latest measurement ' + percent(latest.ratio) : 'No measurements'),
-        element('span', 'Each point is a saved run. Select it to open the report. Gaps mean no measurement.'),
-        element('span', 'Reported ratios are grouped by screen name. Capture settings may differ between runs.'),
+        element('strong', latest ? 'Latest ' + percent(latest.ratio) : 'No measurements'),
       );
     }
     select.addEventListener('change', draw);

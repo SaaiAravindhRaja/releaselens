@@ -23,10 +23,6 @@ export function renderConsolePage({ watchEnabled = false } = {}) {
       <div class="screen-strip" id="screen-strip"></div>
       <select id="screen-select" aria-label="Screen" hidden></select>
     </section>
-    <figure class="heading-signal" id="heading-signal" hidden>
-      <figcaption><span>Drift contour</span><span id="signal-screen"></span></figcaption>
-      <canvas id="signal-field" width="360" height="84" role="img" aria-label="Changed pixel distribution across the selected screen"></canvas>
-    </figure>
   </aside>
   <div class="workspace">
     <header class="topbar">
@@ -52,7 +48,8 @@ export function renderConsolePage({ watchEnabled = false } = {}) {
       <section class="bench" id="bench" data-loading="true" aria-label="Screen comparison">
         <div class="capture-card">
           <div class="toolbar">
-            <div class="proof-title"><h2 id="proof-title">Screen comparison</h2></div>
+            <div class="proof-meta" id="proof-meta"><span id="proof-coordinates">Loading latest check</span><output id="trace-readout" hidden></output></div>
+            <h2 id="proof-title" class="sr-only">Screen comparison</h2>
             <div class="view-tabs" role="group" aria-label="Capture view">
               <button type="button" data-view="compare" aria-pressed="true">Compare</button>
               <button type="button" data-view="actual" aria-pressed="false">Before</button>
@@ -62,7 +59,6 @@ export function renderConsolePage({ watchEnabled = false } = {}) {
             </div>
           </div>
           <div class="stage" id="stage" data-view="compare">
-            <div class="proof-meta" id="proof-meta"><span>Detail view</span><span id="proof-coordinates">Loading latest check</span><output id="trace-readout" hidden></output></div>
             <div class="proof-layout" id="proof-layout">
               <div class="paired-captures" id="paired-captures">
                 <figure class="paired-figure"><figcaption><i class="reference-key" aria-hidden="true">A</i>Reference</figcaption><div class="paired-crop"><img id="paired-reference" alt="Reference region"><span class="scanline-guide" aria-hidden="true"></span></div></figure>
@@ -110,26 +106,21 @@ export function renderConsolePage({ watchEnabled = false } = {}) {
             <label for="reveal">Reveal reference</label><input id="reveal" type="range" min="0" max="100" value="50"><output id="reveal-value" for="reveal">50%</output>
             <button type="button" class="tool-button" id="play-reveal">Play reveal</button>
           </div>
-          <div class="stage-foot">
-            <p class="capture-caption" id="capture-caption">Loading latest check.</p>
-            <p class="magnifier-help" id="magnifier-help" hidden>Move over either image to magnify both. Use arrow keys to move the lens and Escape to close it.</p>
-            <p class="trace-help">Hover the row trace between captures to align matching pixels.</p>
-          </div>
+          <p class="magnifier-help sr-only" id="magnifier-help" hidden>Move over either image to magnify both. Use arrow keys to move the lens and Escape to close it.</p>
         </div>
         <aside class="inspector" aria-label="Screen summary">
           <div class="inspector-heading"><h2>Summary</h2><span class="source-label" id="source-label">Loading</span></div>
-          <div class="readout"><span id="readout-label">Before</span><strong id="readout">–</strong><span>pixels differ from reference</span></div>
+          <div class="readout"><span id="readout-label">Before</span><strong id="readout">–</strong><span>diff</span></div>
           <figure class="context-figure">
             <figcaption><span class="map-key" aria-hidden="true"></span>Screen map</figcaption>
             <div class="context-well"><button type="button" class="context-sheet" id="context-sheet" aria-label="Inspect screen location. Use arrow keys to move the detail region.">
               <img id="context-image" alt="Full screen context">
               <span id="context-region" aria-hidden="true"></span>
             </button></div>
-            <small id="context-label">–</small>
           </figure>
           <div class="overview" id="overview"><div class="overview-sheet" id="overview-sheet"><img id="overview-image" alt="Full screen overview"><span id="overview-region" aria-hidden="true"></span></div></div>
           <figure class="density-figure" id="density-figure">
-            <figcaption><strong>Pixel density</strong><span>Heatmap</span></figcaption>
+            <figcaption><strong>Pixel density</strong></figcaption>
             <button type="button" id="density-pick" aria-label="Inspect difference location. Use arrow keys to move the detail region.">
               <canvas id="density-map" width="384" height="224" role="img" aria-label="Relative density of changed pixels across the screen"></canvas>
             </button>
@@ -139,23 +130,19 @@ export function renderConsolePage({ watchEnabled = false } = {}) {
       </section>
       <section class="patch-section" id="patch-section" aria-labelledby="patch-title" hidden>
         <div class="section-heading">
-          <div><h2 id="patch-title">Detected CSS patch</h2><p id="patch-subtitle">Exact property mismatches found against the design reference.</p></div>
-          <ol class="loop-steps" id="loop-steps" aria-label="Repair workflow">
-            <li data-state="done">Figma checked</li>
-            <li data-state="done">CSS patch ready</li>
-            <li data-state="pending" id="loop-apply-step">Verify &amp; apply</li>
-          </ol>
+          <h2 id="patch-title">CSS changes</h2>
+          <div id="patch-actions"></div>
         </div>
         <div id="application"></div>
       </section>
       <section class="decisions" id="decisions-section" aria-labelledby="decisions-title">
-        <div class="section-heading"><div><h2 id="decisions-title">Candidate decisions</h2><p>Cross-screen regression gate for proposed CSS patches.</p></div><a id="report-link" hidden>Open full report</a></div>
+        <div class="section-heading"><h2 id="decisions-title">Candidates</h2><a id="report-link" hidden>Full report</a></div>
         <div class="table-card">
           <div id="decisions" aria-live="polite"></div>
         </div>
       </section>
       ${watchEnabled ? `<section class="watch-section" id="watch" aria-labelledby="watch-title">
-        <div class="section-heading"><div><h2 id="watch-title">Watch history</h2><p id="heartbeat" role="status">Checking agent status</p></div><button class="tool-button" id="refresh" type="button">Refresh</button></div>
+        <div class="section-heading"><div><h2 id="watch-title">History</h2><p id="heartbeat" role="status">Checking status</p></div><button class="tool-button" id="refresh" type="button">Refresh</button></div>
         <div class="history-card">
           <div id="watch-summary"></div>
           <div id="history" aria-live="polite"></div>
