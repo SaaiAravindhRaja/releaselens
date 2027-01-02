@@ -33,9 +33,9 @@ curl -X POST http://localhost:8080/check
 
 The service listens on `127.0.0.1` and `PORT` (default 8080). Set `RELEASELENS_HOST` to change the bind address. Open `/console` for the visual workspace; a browser navigating to `/` also opens it. API clients can request JSON at `/` for route information. `GET /status` reports live Fly Figma connector discovery alongside whether a check has been saved. `GET /latest` serves the most recent check (`404` before the first run). `POST /check` (with `POST /rehearse` kept as an alias) runs a comparison against the configured app or the built-in storefront fixture, persists `latest.json` under `artifacts/rehearsals/` (or `RELEASELENS_REPORTS_DIR`), and returns the accepted CSS in `patch` plus a `reportUrl`. Only one check or application runs at a time.
 
-The console opens directly on the latest live check when one exists, falling back to a bundled baseline sample only on a fresh instance. Click **Check now** to run a fresh comparison. You can cancel a running check and keep the previous view. Select a screen, click or drag its screen map to inspect a detail, or choose a detected region in the notes. Move over the trace between the captures to follow the same image row in both. **Difference ink** marks changed pixels, **Region outlines** labels the measured regions, and **Swipe overlay** lets you drag between the reference and build. **Linked magnifier** enlarges the same point in both captures. Use the arrow keys to move it and Escape to close it. Click the pixel map to inspect a location. Inspect a candidate to see its effect on each screen. **Fullscreen** expands the comparison bench where supported. Both maps support arrow keys, and motion respects the system preference.
+The console opens on the latest live check in a full-viewport split workbench (falling back to a bundled sample on a fresh instance). Screens sit in the top bar; click **Check now** to run a fresh comparison, or cancel an active check to keep the previous view. **Swipe** is the default view so you can drag directly between the reference and live build, while **Compare** places both captures side by side with a row-trace spine, **Ink** difference overlay, **Regions** outlines, and a linked **Magnifier** (arrow keys move the lens, Escape closes it). The right dock shows the measured diff, computed **CSS changes** before and after, **Candidates** with live preview toggling, and linked **Screen map** and **Pixel density** views. **Fullscreen** expands the workbench where supported, and motion respects system preferences.
 
-After a rehearsal finds an applicable fix, **Review accepted fix** takes you to the application controls. In demo mode, **Review application** applies the accepted patch to the isolated in-memory storefront and verifies it against the saved references. The verification result shows the measured differences before, in the preview and after application. Select a saved thumbnail to open the verified screen. **View verification** returns to the result. Run another rehearsal to inspect the corrected build. **Reset demo** restores the original drift. This does not edit the checked-in storefront; the demo state also resets when the server stops.
+When a check finds an applicable fix, click **Apply & verify** and confirm in the dock header. In demo mode, ReleaseLens applies the accepted patch to the isolated in-memory storefront and verifies it against the saved references, displaying before, preview, and verified ratios inline. Run **Check now** to inspect the corrected build, or **Reset** in the top bar to restore the original drift without editing checked-in files.
 
 The fonts and example captures are served locally. To regenerate the recorded example from the fixture, run `node scripts/generate-console-sample.js`.
 
@@ -45,7 +45,7 @@ Set `RELEASELENS_WATCH_DIR` to the watcher's output directory to expose `GET /ag
 
 `GET /agent/history` lists recent completed reports with stable links to each report and any verification. `GET /agent/status` returns the last recorded watcher heartbeat, including whether it is stale. Older watchers without a heartbeat return `null`. The heartbeat records observed activity; a stale value does not establish whether a paused Sprite or a stopped process caused the delay.
 
-The review desk plots reported differences for a selected screen across the latest 20 saved runs. Select a point to open its report, or expand earlier runs below the chart. Runs are grouped by screen name, so check capture settings before comparing measurements across configuration changes.
+Below the workbench, **History** plots reported differences for a selected screen across the latest 20 saved runs. Select a point to open its report, or expand earlier runs below the chart. Runs are grouped by screen name, so check capture settings before comparing measurements across configuration changes.
 
 ## Check a project
 
@@ -191,10 +191,10 @@ fly sprites services status -o "$ORG" "$SPRITE" http
 fly sprites url -o "$ORG" "$SPRITE"
 ```
 
-The URL is private by default. Check `/health` and `POST /rehearse` from an authorized client, or run the requests inside the Sprite:
+The URL is private by default. Check `/health`, `/status`, and `POST /check` (`POST /rehearse` remains as an alias) from an authorized client, or run the requests inside the Sprite:
 
 ```sh
-fly sprites exec -o "$ORG" -s "$SPRITE" -- sh -lc 'curl -sS http://localhost:8080/health && echo && curl -sS -X POST http://localhost:8080/rehearse'
+fly sprites exec -o "$ORG" -s "$SPRITE" -- sh -lc 'curl -sS http://localhost:8080/health && echo && curl -sS http://localhost:8080/status && echo && curl -sS -X POST http://localhost:8080/check'
 ```
 
 For a live Figma run, add the Figma connector to the organization in the Fly dashboard and grant the Sprite access. Check its status and verify a real file and node you can read:
