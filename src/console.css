@@ -70,25 +70,27 @@ img:not([src]),img[src=""] { visibility:hidden }
   flex-direction:column;
   background:var(--surface);
   border-right:1px solid var(--border);
-  padding:18px 14px 16px;
+  padding:0 14px 16px;
   overflow-y:auto;
 }
 .brand {
   display:inline-flex;
   align-items:center;
   gap:9px;
-  padding:2px 8px 18px;
+  height:60px;
+  padding:0 8px;
   color:var(--ink);
   text-decoration:none;
   font-size:1.05rem;
   font-weight:700;
   letter-spacing:-.02em;
   white-space:nowrap;
+  flex:none;
 }
 .brand:hover { text-decoration:none }
 .brand-mark { width:26px; height:26px; color:var(--primary); flex:none }
-.mobile-brand { display:none; padding:0 }
-.side-nav { display:grid; gap:3px; padding-bottom:16px; border-bottom:1px solid var(--border) }
+.mobile-brand { display:none; height:auto; padding:0 }
+.side-nav { display:grid; gap:3px; padding:12px 0 16px; border-top:1px solid var(--border); border-bottom:1px solid var(--border) }
 .side-nav a {
   display:flex;
   align-items:center;
