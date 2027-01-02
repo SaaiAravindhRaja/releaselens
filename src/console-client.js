@@ -230,8 +230,8 @@
     const draw = density => {
       if (epoch !== motionEpoch) return;
       const ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height, margin = 9;
-      ctx.fillStyle = '#141712'; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#293025'; ctx.lineWidth = 1;
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
       for (let i = 1; i < 4; i++) {
         const x = margin + (w - 2 * margin) * i / 4, y = margin + (h - 2 * margin) * i / 4;
         ctx.beginPath(); ctx.moveTo(x, margin); ctx.lineTo(x, h - margin); ctx.stroke();
@@ -243,14 +243,14 @@
       pick.dataset.x = String((peak % densityColumns + .5) / densityColumns);
       pick.dataset.y = String((Math.floor(peak / densityColumns) + .5) / densityRows);
       if (!max) {
-        ctx.fillStyle = '#9aa392'; ctx.font = '18px "Instrument Sans", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#64748b'; ctx.font = '18px "Instrument Sans", sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('No changed pixels', w / 2, h / 2 + 6);
       } else {
         const dx = (w - 2 * margin) / densityColumns, dy = (h - 2 * margin) / densityRows;
         density.forEach((count, index) => {
           if (!count) return;
           const strength = Math.sqrt(count / max);
-          ctx.fillStyle = 'rgba(240,105,72,' + (.42 + .58 * strength) + ')';
+          ctx.fillStyle = 'rgba(220,38,38,' + (.35 + .65 * strength) + ')';
           ctx.beginPath();
           ctx.arc(margin + (index % densityColumns + .5) * dx,
             margin + (Math.floor(index / densityColumns) + .5) * dy, Math.min(dx, dy) * .47 * strength, 0, Math.PI * 2);
@@ -278,7 +278,7 @@
       const w = canvas.width, h = canvas.height, bands = densityRows / 4;
       const peak = Math.max(...density);
       ctx.clearRect(0, 0, w, h);
-      ctx.strokeStyle = '#cfd2c6'; ctx.lineWidth = 1;
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
       for (let x = 0; x <= w; x += 32) {
         ctx.beginPath(); ctx.moveTo(x + .5, h - 6); ctx.lineTo(x + .5, h); ctx.stroke();
       }
@@ -287,20 +287,20 @@
           Array.from({ length: 4 }, (_, row) => density[(band * 4 + row) * densityColumns + column]).reduce((sum, count) => sum + count, 0)));
         const fieldPeak = Math.max(...field.flat());
         for (let band = 0; band < bands; band++) {
-          const baseline = 22 + band * 10;
+          const baseline = 20 + band * 9;
           const points = Array.from({ length: densityColumns }, (_, column) => {
-            return [column * w / (densityColumns - 1), baseline - Math.sqrt(field[band][column] / fieldPeak) * 18];
+            return [column * w / (densityColumns - 1), baseline - Math.sqrt(field[band][column] / fieldPeak) * 16];
           });
           ctx.beginPath(); ctx.moveTo(0, h - 7);
           points.forEach(([x, y]) => ctx.lineTo(x, y));
           ctx.lineTo(w, h - 7); ctx.closePath();
-          ctx.fillStyle = '#f4f3ec'; ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.fill();
           ctx.beginPath(); points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-          ctx.strokeStyle = 'rgba(66,95,15,' + (.35 + .6 * band / bands) + ')';
-          ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.strokeStyle = 'rgba(37,99,235,' + (.28 + .62 * band / bands) + ')';
+          ctx.lineWidth = 1.5; ctx.stroke();
         }
       } else {
-        ctx.strokeStyle = '#5f7d24'; ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+        ctx.strokeStyle = '#16a34a'; ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
       }
       $('signal-screen').textContent = nameOf(screen.name);
       canvas.setAttribute('aria-label', 'Relative changed pixel distribution for ' + nameOf(screen.name));
@@ -337,7 +337,7 @@
     $('trace-readout').hidden = true; $('proof-coordinates').hidden = false;
     const ctx = plot.getContext('2d'), width = plot.width, height = plot.height;
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = '#485141'; ctx.fillRect(width / 2, 0, 1, height);
+    ctx.fillStyle = '#cbd5e1'; ctx.fillRect(width / 2, 0, 1, height);
     if (view !== 'compare') return;
     const selected = candidate(screen);
     const url = showingCandidate() ? selected?.difference : screen.difference;
@@ -370,7 +370,7 @@
       }
       const peak = Math.max(...bins);
       if (peak) {
-        ctx.fillStyle = '#f06948';
+        ctx.fillStyle = '#dc2626';
         bins.forEach((count, y) => {
           if (!count) return;
           const half = Math.max(1, Math.sqrt(count / peak) * (width / 2 - 3));
