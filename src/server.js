@@ -87,6 +87,10 @@ export function createReleaseLensServer({
       const saved = JSON.parse(await readFile(latestFile(), 'utf8'));
       if (saved && Array.isArray(saved.visuals) && Array.isArray(saved.attempts)) {
         latestCheck = saved;
+        if (!configPath && saved.demoApply && typeof saved.applyUrl === 'string') {
+          const match = saved.applyUrl.match(reportRoute);
+          if (match?.[2] === 'apply') demoReports.add(match[1]);
+        }
         return saved;
       }
     } catch (error) {
@@ -308,7 +312,7 @@ export function createReleaseLensServer({
     if (report?.[2] === 'apply' && request.method === 'POST') {
       request.resume();
       if (!configPath && !demoReports.has(report[1])) {
-        return send(response, 409, { error: 'This demo preview is no longer available. Run a new rehearsal.' });
+        return send(response, 409, { error: 'This demo preview is no longer available. Run a new check.' });
       }
       if (running) return send(response, 409, { error: 'A rehearsal or application is already running.' });
       running = true;
